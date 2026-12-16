@@ -1,0 +1,14 @@
+# .NET
+**/bin/
+**/obj/
+.vs/
+
+# React
+**/node_modules/
+**/dist/
+
+# Local configuration and secrets
+.env
+.env.*
+*.user
+appsettings.Local.json

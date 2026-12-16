@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="News24/News24.csproj" />
+  <Project Path="reactDashboardInterface/reactDashboardInterface.esproj" />
+</Solution>

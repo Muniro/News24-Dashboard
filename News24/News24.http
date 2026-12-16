@@ -1,0 +1,11 @@
+@News24_HostAddress = http://localhost:5008
+
+GET {{News24_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{News24_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
