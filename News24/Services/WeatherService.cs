@@ -1,52 +1,65 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
+
 
 namespace News24.Services
 {
 
 public class WeatherService : IWeatherService
 {
-    private readonly HttpClient _httpClient;
 
-    public WeatherService(HttpClient httpClient)
-    {
-        _httpClient = httpClient;
-    }
+private readonly HttpClient _httpClient;
+private readonly WeatherApiOptions _options;
 
+
+   public WeatherService(
+    HttpClient httpClient,
+    IOptions<WeatherApiOptions> options)
+{
+    _httpClient = httpClient;
+    _options = options.Value;
+}
     public async Task<WeatherDto> GetWeatherAsync(
         CancellationToken cancellationToken)
     {
-        const string url =
-            "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=50.8225&longitude=-0.1372" +
-            "&current=temperature_2m,weather_code" +
-            "&timezone=Europe%2FLondon";
+      var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+    _options.Endpoint,
+    new Dictionary<string, string?>
+    {
+        ["latitude"] = _options.Latitude.ToString(
+            CultureInfo.InvariantCulture),
+        ["longitude"] = _options.Longitude.ToString(
+            CultureInfo.InvariantCulture),
+        ["current"] = "temperature_2m,weather_code",
+        ["timezone"] = _options.Timezone
+    });
+var response = await _httpClient.GetStringAsync(
+    url, cancellationToken);
 
-        var response = await _httpClient.GetStringAsync(
-            url, cancellationToken);
+    using var document = JsonDocument.Parse(response);
 
-        using var document = JsonDocument.Parse(response);
+    var current = document.RootElement.GetProperty("current");
 
-        var current = document.RootElement
-            .GetProperty("current");
+    var temperature = current
+        .GetProperty("temperature_2m").GetDouble();
 
-        var temperature = current
-            .GetProperty("temperature_2m").GetDouble();
+    var weatherCode = current
+        .GetProperty("weather_code").GetInt32();
 
-        var weatherCode = current
-            .GetProperty("weather_code").GetInt32();
+    var (condition, description) = MapWeather(weatherCode);
 
-        var (condition, description) = MapWeather(weatherCode);
+    return new WeatherDto(
+        _options.Location,
+        temperature,
+        condition,
+        description
+    );
 
-        return new WeatherDto(
-            "Brighton",
-            temperature,
-            condition,
-            description
-        );
     }
 
     private static (string Condition, string Description)
